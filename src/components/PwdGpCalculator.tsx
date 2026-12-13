@@ -339,6 +339,11 @@ export default function PwdGpCalculator({ language = 'bn' }: { language?: 'bn' |
                 <Printer size={14} /> {isBn ? 'প্রিন্ট' : 'Print'}
               </button>
             </div>
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-200">
+              {isBn
+                ? '💡 একাধিক টেন্ডার বিল ও মূসক ৬.৬ অটো-লেজারের জন্য বাম মেনুর Subscription & Payments থেকে Pro প্ল্যান অ্যাক্টিভ করুন।'
+                : '💡 Activate Pro from Subscription & Payments in the sidebar for bulk BOQ & Mushak 6.6 ledgers.'}
+            </div>
           </div>
         </div>
       ) : (

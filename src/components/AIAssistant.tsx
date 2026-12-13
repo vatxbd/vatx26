@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import Markdown from 'react-markdown';
 import { Bot, User, Download, Trash2, Copy, Send } from 'lucide-react';
 import AIErrorDisplay from './AIErrorDisplay';
+import { retrieveStatutoryContext } from '../utils/taxKnowledgeRag';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 
@@ -54,6 +55,11 @@ export default function AIAssistant() {
     setMessages(prev => [...prev, { role: 'user', text: userMessage }]);
     setLoading(true);
 
+    const ragMatches = retrieveStatutoryContext(userMessage);
+    const ragContextBlock = ragMatches.length
+      ? `\n\nRelevant Verified Statutory Context:\n${ragMatches.map(m => `- [${m.citation}] ${m.title}: ${m.summary}`).join('\n')}`
+      : '';
+
     try {
       const chatRes = await fetch('/api/gemini/generate', {
         method: 'POST',
@@ -61,7 +67,7 @@ export default function AIAssistant() {
         body: JSON.stringify({
           prompt: userMessage,
           systemInstruction: `You are an expert Tax, VAT, and Customs consultant for Bangladesh. 
-          Your goal is to provide concise, actionable, and accurate information based on the National Board of Revenue (NBR) regulations, the Income Tax Act 2023, and the Value Added Tax and Supplementary Duty Act, 2012 (with latest amendments including Finance Act 2024).
+          Your goal is to provide concise, actionable, and accurate information based on the National Board of Revenue (NBR) regulations, the Income Tax Act 2023, and the Value Added Tax and Supplementary Duty Act, 2012 (with latest amendments including Finance Act 2024 & 2026).
           
           Key VAT Law Context (Bangladesh):
           - Primary Law: Value Added Tax and Supplementary Duty Act, 2012.
@@ -71,7 +77,7 @@ export default function AIAssistant() {
           - Enlistment Threshold: Annual turnover between 50 Lakh and 3 Crore BDT (Turnover Tax at 4%).
           - VDS (VAT Deducted at Source): Applicable to specific services and government/semi-government entities.
           - Mushak 9.1: The mandatory monthly VAT return form.
-          - EFD/SDC: Electronic Fiscal Devices are mandatory for specific retail and service sectors.
+          - EFD/SDC: Electronic Fiscal Devices are mandatory for specific retail and service sectors.${ragContextBlock}
           
           Guidelines:
           - Be professional and direct.
@@ -89,7 +95,14 @@ export default function AIAssistant() {
       setMessages(prev => [...prev, { role: 'ai', text: aiText }]);
     } catch (err) {
       console.error(err);
-      setError("I'm having trouble connecting to my knowledge base. Please check your connection or try again.");
+      if (ragMatches.length > 0) {
+        const offlineAnswer = ragMatches
+          .map(m => `**${m.title}** (*${m.citation}*)\n${m.summary}`)
+          .join('\n\n');
+        setMessages(prev => [...prev, { role: 'ai', text: offlineAnswer }]);
+      } else {
+        setError("I'm having trouble connecting to my knowledge base. Please check your connection or try again.");
+      }
     } finally {
       setLoading(false);
     }
