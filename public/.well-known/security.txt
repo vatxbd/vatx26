@@ -1,0 +1,5 @@
+Contact: mailto:vatx.bd@gmail.com
+Contact: tel:+8801578367800
+Expires: 2027-12-21T00:00:00.000Z
+Preferred-Languages: bn, en
+Canonical: https://vatx.bd/.well-known/security.txt
