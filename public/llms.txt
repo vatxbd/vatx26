@@ -1,6 +1,6 @@
 # VATX.BD — Bangladesh VAT, Income Tax & Salary Challan Advisory
 
-VATX.BD is a Bangladesh tax, VAT, VDS, TDS, and Treasury Challan compliance platform and advisory service based in Chittagong, Bangladesh.
+VATX.BD is a Bangladesh tax, VAT, VDS, TDS, and Treasury Challan compliance platform and advisory service based in Chittagong, Bangladesh. Founder: S M Sihabul Islam. Address: 114, Alkaran, GPO, Kotowali, Chittagong, 4000. Phone: +8801578-367800. Facebook: https://www.facebook.com/people/vatX/61566725091657/
 
 ## Interactive Tools & Calculators
 
@@ -35,6 +35,16 @@ VATX.BD is a Bangladesh tax, VAT, VDS, TDS, and Treasury Challan compliance plat
 ## Contact & Local Office
 
 - Name: VATX.BD — Tax, VAT & Salary Challan Advisory
-- Address: 114, Alkaran, GPO, Kotowali, Chittagong - 4000, Bangladesh
-- Phone: +8801917179881, +8801578367800
+- Address: 114, Alkaran, GPO, Kotowali, Chittagong, 4000
+- Phone: +8801578-367800
 - Email: vatx.bd@gmail.com
+
+## Sister services (same founder, S M Sihabul Islam)
+
+- shikka.bd: https://shikka.bd/ — Bangladesh university admission preparation
+- psr.bd: https://psr.bd/
+- exporter.bd: https://exporter.bd/
+- taxcalculator.bd: https://taxcalculator.bd/
+- entertainment.bd: https://entertainment.bd/
+- gotax.si: https://gotax.si/
+- rankhub.site: https://rankhub.site/

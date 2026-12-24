@@ -26,66 +26,135 @@
   <meta name="twitter:card" content="summary_large_image" />
 
   <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@graph": [
-      {
-        "@type": "WebApplication",
-        "@id": "https://vatx.bd/tools/vat-calculator/#app",
-        "name": "Bangladesh VAT & VDS Calculator",
-        "url": "https://vatx.bd/tools/vat-calculator/",
-        "applicationCategory": "FinanceApplication",
-        "operatingSystem": "All",
-        "inLanguage": "bn",
-        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "BDT" }
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebApplication",
+      "@id": "https://vatx.bd/tools/vat-calculator/#app",
+      "name": "Bangladesh VAT & VDS Calculator",
+      "url": "https://vatx.bd/tools/vat-calculator/",
+      "applicationCategory": "FinanceApplication",
+      "operatingSystem": "All",
+      "inLanguage": "bn",
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "BDT"
       },
-      {
-        "@type": "BreadcrumbList",
-        "itemListElement": [
-          { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://vatx.bd/" },
-          { "@type": "ListItem", "position": 2, "name": "Guides", "item": "https://vatx.bd/guides/" },
-          { "@type": "ListItem", "position": 3, "name": "VAT & VDS Calculator", "item": "https://vatx.bd/tools/vat-calculator/" }
-        ]
-      },
-      {
-        "@type": "FAQPage",
-        "mainEntity": [
-          {
-            "@type": "Question",
-            "name": "ভ্যাট ইনক্লুসিভ (VAT Inclusive) মূল্যে ১৫% ভ্যাট বের করার সূত্র কী?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "মোট বিলের সাথে ভ্যাট অন্তর্ভুক্ত থাকলে ১৫% ভ্যাটের ক্ষেত্রে ভ্যাট অংশ বের করার সূত্র হলো: (মোট বিল × ১৫) ÷ ১১৫। যেমন ১,১৫০ টাকা বিলের মধ্যে ভ্যাট = (১১৫০ × ১৫) ÷ ১১৫ = ১৫০ টাকা।"
-            }
-          },
-          {
-            "@type": "Question",
-            "name": "কোন কোন ক্ষেত্রে ১৫% ভ্যাটে VDS (উৎসে ভ্যাট কর্তন) প্রযোজ্য নয়?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "সরবরাহকারী যদি ১৫% আদর্শ হারে বৈধ মূসক ৬.৩ (Mushak 6.3) চালান প্রদান করেন, তবে সাধারণত VDS কর্তন প্রযোজ্য হয় না। তবে হ্রাসকৃত হার (যেমন ৫%, ৭.৫%, ১০%) বা নির্দিষ্ট সেবায় VDS কর্তন বাধ্যতামূলক।"
-            }
-          },
-          {
-            "@type": "Question",
-            "name": "বাংলাদেশে ভ্যাটের আদর্শ হার কত?",
-            "acceptedAnswer": { "@type": "Answer", "text": "বাংলাদেশে ভ্যাটের আদর্শ হার ১৫%। রেস্তোরাঁ ও তথ্যপ্রযুক্তি সেবায় ৫%, নির্মাণে ৭.৫%, নন-এসি হোটেলে ১০%সহ বিভিন্ন খাতে হ্রাসকৃত হার আছে এবং রপ্তানিতে শূন্য হার প্রযোজ্য।" }
-          },
-          {
-            "@type": "Question",
-            "name": "১,১৫,০০০ টাকার ভ্যাটসহ বিলে ভ্যাট কত?",
-            "acceptedAnswer": { "@type": "Answer", "text": "১৫% হারে ভ্যাট অংশ = ১,১৫,০০০ × ১৫ ÷ ১১৫ = ১৫,০০০ টাকা এবং মূল মূল্য ১,০০,০০০ টাকা।" }
-          },
-          {
-            "@type": "Question",
-            "name": "ভ্যাট Exclusive আর Inclusive-এর পার্থক্য কী?",
-            "acceptedAnswer": { "@type": "Answer", "text": "Exclusive মানে অঙ্কটি ভ্যাট ছাড়া মূল মূল্য, যার উপর ভ্যাট যোগ হয়। Inclusive মানে অঙ্কটি ভ্যাটসহ মোট বিল, যার ভেতর থেকে ভ্যাট অংশ আলাদা করতে হয়।" }
-          }
-        ]
+      "provider": {
+        "@id": "https://vatx.bd/#organization"
       }
-    ]
-  }
-  </script>
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://vatx.bd/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": "Guides",
+          "item": "https://vatx.bd/guides/"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3,
+          "name": "VAT & VDS Calculator",
+          "item": "https://vatx.bd/tools/vat-calculator/"
+        }
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "বাংলাদেশে ভ্যাটের আদর্শ হার কত?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "আদর্শ হার ১৫%। রেস্তোরাঁ, তথ্যপ্রযুক্তি সেবা, নির্মাণসহ বিভিন্ন খাতে ৫%, ৭.৫% বা ১০% হ্রাসকৃত হার আছে, আর রপ্তানিতে শূন্য হার প্রযোজ্য।"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "১,১৫,০০০ টাকার বিলে ভ্যাট কত?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "বিলটি ভ্যাটসহ (Inclusive) হলে ১৫% হারে ভ্যাট = ১,১৫,০০০ × ১৫ ÷ ১১৫ = ১৫,০০০ টাকা, মূল মূল্য ১,০০,০০০ টাকা।"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "ভ্যাট Exclusive আর Inclusive-এর পার্থক্য কী?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Exclusive মানে অঙ্কটি ভ্যাট ছাড়া মূল মূল্য, যার উপর ভ্যাট যোগ হয়। Inclusive মানে অঙ্কটি ভ্যাটসহ মোট বিল, যার ভেতর থেকে ভ্যাট অংশ আলাদা করতে হয়।"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "কোন ক্ষেত্রে VDS কর্তন করতে হয়?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "সরবরাহকারী ১৫% আদর্শ হারে বৈধ মূসক ৬.৩ চালান দিলে সাধারণত VDS লাগে না। হ্রাসকৃত হার বা নির্দিষ্ট সেবার ক্ষেত্রে উৎসে কর্তন বাধ্যতামূলক হতে পারে।"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "এই ক্যালকুলেটর কি ফ্রি?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "হ্যাঁ, সম্পূর্ণ ফ্রি এবং account ছাড়াই ব্যবহার করা যায়। তবে চূড়ান্ত চালান বা রিটার্নের আগে প্রযোজ্য হার ও শর্ত NBR-এর হালনাগাদ SRO দিয়ে যাচাই করে নিন।"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "ভ্যাটসহ বিল থেকে ভ্যাট বের করার সূত্র কীভাবে ব্যবহার করব?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "১৫% হারে সূত্র হলো (মোট বিল × ১৫) ÷ ১১৫। যেমন ১,১৫০ টাকা বিলের মধ্যে ভ্যাট = (১,১৫০ × ১৫) ÷ ১১৫ = ১৫০ টাকা, আর মূল মূল্য ১,০০০ টাকা।"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "উদাহরণ: ১,০০,০০০ টাকার মূল মূল্যে ১৫% ভ্যাট কত হবে?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "মূল মূল্য ১,০০,০০০ টাকা (Exclusive) হলে ১৫% ভ্যাট = ১৫,০০০ টাকা এবং ভ্যাটসহ মোট বিল = ১,১৫,০০০ টাকা।"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "ক্যালকুলেটরে হিসাব করা ভ্যাট কবে মূসক ৯.১ রিটার্নে বসাতে হয়?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "মাস শেষে চালানভিত্তিক হিসাবগুলো মাসিক মূসক ৯.১ রিটার্নে বসে, তাই প্রতিটি চালানের কপি ও হিসাব সংরক্ষণ করুন। শেষ তারিখ ও নিয়ম মূসক ৯.১ গাইডে দেওয়া আছে।"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "কোথায় প্রযোজ্য ভ্যাট হার যাচাই করব, আর ভুল হার ব্যবহার করলে কী হবে?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "খাতভিত্তিক হার এই পেজের হার-তালিকা ও ভ্যাটের হার গাইডে দেখুন এবং চূড়ান্ত চালান বা রিটার্নের আগে NBR-এর হালনাগাদ SRO দিয়ে যাচাই করুন। ভুল হার বাছাই করলে চালান ও রিটার্ন দুটোই ভুল হয়।"
+          }
+        }
+      ],
+      "about": {
+        "@id": "https://vatx.bd/#organization"
+      },
+      "isPartOf": {
+        "@id": "https://vatx.bd/#website"
+      }
+    }
+  ]
+}
+</script>
 
   <style>
     *{box-sizing:border-box;margin:0;padding:0}
@@ -231,10 +300,17 @@
       <p><strong>ভ্যাট Exclusive আর Inclusive-এর পার্থক্য কী?</strong><br>Exclusive মানে অঙ্কটি ভ্যাট ছাড়া মূল মূল্য, যার উপর ভ্যাট যোগ হয়। Inclusive মানে অঙ্কটি ভ্যাটসহ মোট বিল, যার ভেতর থেকে ভ্যাট অংশ আলাদা করতে হয়।</p>
       <p><strong>কোন ক্ষেত্রে VDS কর্তন করতে হয়?</strong><br>সরবরাহকারী ১৫% আদর্শ হারে বৈধ মূসক ৬.৩ চালান দিলে সাধারণত VDS লাগে না। হ্রাসকৃত হার বা নির্দিষ্ট সেবার ক্ষেত্রে উৎসে কর্তন বাধ্যতামূলক হতে পারে।</p>
       <p><strong>এই ক্যালকুলেটর কি ফ্রি?</strong><br>হ্যাঁ, সম্পূর্ণ ফ্রি এবং account ছাড়াই ব্যবহার করা যায়। তবে চূড়ান্ত চালান বা রিটার্নের আগে প্রযোজ্য হার ও শর্ত NBR-এর হালনাগাদ SRO দিয়ে যাচাই করে নিন।</p>
+    
+      <p><strong>ভ্যাটসহ বিল থেকে ভ্যাট বের করার সূত্র কীভাবে ব্যবহার করব?</strong><br>১৫% হারে সূত্র হলো (মোট বিল × ১৫) ÷ ১১৫। যেমন ১,১৫০ টাকা বিলের মধ্যে ভ্যাট = (১,১৫০ × ১৫) ÷ ১১৫ = ১৫০ টাকা, আর মূল মূল্য ১,০০০ টাকা।</p>
+      <p><strong>উদাহরণ: ১,০০,০০০ টাকার মূল মূল্যে ১৫% ভ্যাট কত হবে?</strong><br>মূল মূল্য ১,০০,০০০ টাকা (Exclusive) হলে ১৫% ভ্যাট = ১৫,০০০ টাকা এবং ভ্যাটসহ মোট বিল = ১,১৫,০০০ টাকা।</p>
+      <p><strong>ক্যালকুলেটরে হিসাব করা ভ্যাট কবে মূসক ৯.১ রিটার্নে বসাতে হয়?</strong><br>মাস শেষে চালানভিত্তিক হিসাবগুলো মাসিক মূসক ৯.১ রিটার্নে বসে, তাই প্রতিটি চালানের কপি ও হিসাব সংরক্ষণ করুন। শেষ তারিখ ও নিয়ম মূসক ৯.১ গাইডে দেওয়া আছে।</p>
+      <p><strong>কোথায় প্রযোজ্য ভ্যাট হার যাচাই করব, আর ভুল হার ব্যবহার করলে কী হবে?</strong><br>খাতভিত্তিক হার এই পেজের হার-তালিকা ও ভ্যাটের হার গাইডে দেখুন এবং চূড়ান্ত চালান বা রিটার্নের আগে NBR-এর হালনাগাদ SRO দিয়ে যাচাই করুন। ভুল হার বাছাই করলে চালান ও রিটার্ন দুটোই ভুল হয়।</p>
     </section>
     <footer>
       <p>&copy; ২০২৬ VATX.BD — ১১৪, আলকরণ, জিপিও, কোতোয়ালী, চট্টগ্রাম-৪০০০ &middot; ফোন: +8801578-367800</p>
       <p style="margin-top:0.4rem"><a href="https://vatx.bd/about/">About</a> &middot; <a href="https://vatx.bd/privacy/">Privacy</a> &middot; <a href="https://vatx.bd/terms/">Terms</a> &middot; <a href="https://vatx.bd/cookies/">Cookies</a></p>
+    
+      <nav aria-label="আমাদের অন্যান্য সেবা" style="margin-top:0.75rem;font-size:0.85rem;line-height:1.9"><strong>আমাদের অন্যান্য সেবা:</strong> <a href="https://shikka.bd/" rel="noopener">shikka.bd</a> · <a href="https://psr.bd/" rel="noopener">psr.bd</a> · <a href="https://exporter.bd/" rel="noopener">exporter.bd</a> · <a href="https://taxcalculator.bd/" rel="noopener">taxcalculator.bd</a> · <a href="https://entertainment.bd/" rel="noopener">entertainment.bd</a> · <a href="https://gotax.si/" rel="noopener">gotax.si</a> · <a href="https://rankhub.site/" rel="noopener">rankhub.site</a></nav>
     </footer>
     <section style="max-width:860px;margin:0 auto 1.5rem;background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:1.25rem 2rem"><h2 style="font-size:1.05rem;margin:0 0 0.5rem;color:#065f46">আরও গাইড</h2><p style="font-size:0.92rem;line-height:2"><a href="https://vatx.bd/guides/vat-rate-bangladesh-2026/">বাংলাদেশে ভ্যাটের হার</a> · <a href="https://vatx.bd/guides/mushak-9-1-monthly-return/">মূসক ৯.১ মাসিক রিটার্ন</a> · <a href="https://vatx.bd/guides/vds-vat-deduction-at-source/">ভিডিএস: উৎসে মূসক কর্তন</a> · <a href="https://vatx.bd/guides/mushak-6-3-tax-invoice/">মূসক ৬.৩ কর চালান</a> · <a href="https://vatx.bd/guides/bin-vat-registration-guide/">BIN / ভ্যাট নিবন্ধন</a> · <a href="https://vatx.bd/guides/a-challan-sonali-bank-e-challan-guide/">A-Challan ও সোনালী ব্যাংক e-Challan</a> · <a href="https://vatx.bd/guides/income-tax-slabs-2026-27/">আয়কর স্ল্যাব ২০২৬-২৭</a> · <a href="https://vatx.bd/guides/salary-tax-tds-2026/">বেতনের উৎসে কর (TDS)</a> · <a href="https://vatx.bd/guides/investment-tax-rebate-rules/">বিনিয়োগে কর রেয়াত</a> · <a href="https://vatx.bd/guides/treasury-challan-codes-bd/">ট্রেজারি চালান কোড</a> · <a href="https://vatx.bd/guides/car-ait-cc-rates-bd/">গাড়ির AIT (সিসি অনুযায়ী)</a></p><h2 style="font-size:1.05rem;margin:0.75rem 0 0.5rem;color:#065f46">ফ্রি ক্যালকুলেটর</h2><p style="font-size:0.92rem;line-height:2"><strong>ভ্যাট ক্যালকুলেটর</strong> · <a href="https://vatx.bd/tools/salary-tax-calculator/">বেতন কর ক্যালকুলেটর</a> · <a href="https://vatx.bd/tools/customs-duty-calculator/">কাস্টমস শুল্ক ক্যালকুলেটর</a> · <a href="https://vatx.bd/guides/">সকল গাইড</a></p></section>
   </div>

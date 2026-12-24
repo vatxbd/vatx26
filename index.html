@@ -36,16 +36,26 @@
 
     <!-- LocalBusiness / ProfessionalService Schema (Single consistent phone +880-1578-367800; swap email to info@vatx.bd when ready) -->
     <script id="vatx-localbusiness-jsonld" type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
     {
-      "@context": "https://schema.org",
-      "@type": ["ProfessionalService", "LocalBusiness"],
-      "@id": "https://vatx.bd/#business",
+      "@type": [
+        "Organization",
+        "ProfessionalService",
+        "LocalBusiness"
+      ],
+      "@id": "https://vatx.bd/#organization",
       "name": "VATX.BD",
       "url": "https://vatx.bd/",
       "image": "https://vatx.bd/icon-512.png",
-      "telephone": "+880-1578-367800",
+      "telephone": "+8801578-367800",
       "email": "vatx.bd@gmail.com",
-      "founder": { "@type": "Person", "name": "S M Sihabul Islam" },
+      "founder": {
+        "@type": "Person",
+        "@id": "https://vatx.bd/#founder",
+        "name": "S M Sihabul Islam"
+      },
       "address": {
         "@type": "PostalAddress",
         "streetAddress": "114, Alkaran, GPO, Kotowali",
@@ -54,8 +64,24 @@
         "addressCountry": "BD"
       },
       "areaServed": [
-        { "@type": "AdministrativeArea", "name": "Chittagong" },
-        { "@type": "Country", "name": "Bangladesh" }
+        {
+          "@type": "AdministrativeArea",
+          "name": "Chittagong"
+        },
+        {
+          "@type": "Country",
+          "name": "Bangladesh"
+        }
+      ],
+      "knowsAbout": [
+        "Bangladesh VAT (Mushak)",
+        "Mushak 9.1 monthly VAT return",
+        "Mushak 6.3 tax invoice",
+        "VAT deduction at source (VDS)",
+        "Bangladesh income tax return",
+        "TDS challan",
+        "BIN / VAT registration",
+        "A-Challan"
       ],
       "serviceType": [
         "Income Tax Return Filing (Bangladesh)",
@@ -64,12 +90,83 @@
         "TDS & VDS Challan Auto-Entry and Verification",
         "Bangladesh Tax & VAT Advisory"
       ],
+      "makesOffer": [
+        {
+          "@type": "Offer",
+          "itemOffered": {
+            "@type": "Service",
+            "name": "Income Tax Return Filing (Bangladesh)",
+            "areaServed": {
+              "@type": "Country",
+              "name": "Bangladesh"
+            }
+          }
+        },
+        {
+          "@type": "Offer",
+          "itemOffered": {
+            "@type": "Service",
+            "name": "VAT Registration (BIN)",
+            "areaServed": {
+              "@type": "Country",
+              "name": "Bangladesh"
+            }
+          }
+        },
+        {
+          "@type": "Offer",
+          "itemOffered": {
+            "@type": "Service",
+            "name": "Mushak 9.1 Monthly VAT Return",
+            "areaServed": {
+              "@type": "Country",
+              "name": "Bangladesh"
+            }
+          }
+        },
+        {
+          "@type": "Offer",
+          "itemOffered": {
+            "@type": "Service",
+            "name": "TDS & VDS Challan Auto-Entry and Verification",
+            "areaServed": {
+              "@type": "Country",
+              "name": "Bangladesh"
+            }
+          }
+        },
+        {
+          "@type": "Offer",
+          "itemOffered": {
+            "@type": "Service",
+            "name": "Bangladesh Tax & VAT Advisory",
+            "areaServed": {
+              "@type": "Country",
+              "name": "Bangladesh"
+            }
+          }
+        }
+      ],
       "sameAs": [
-        "https://www.facebook.com/people/vatX/61566725091657/",
-        "https://github.com/shihab71284"
+        "https://www.facebook.com/people/vatX/61566725091657/"
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://vatx.bd/#website",
+      "url": "https://vatx.bd/",
+      "name": "VATX.BD",
+      "publisher": {
+        "@id": "https://vatx.bd/#organization"
+      },
+      "inLanguage": [
+        "bn-BD",
+        "en"
       ]
     }
-    </script>
+  ]
+}
+</script>
 
     <!-- FAQPage Schema (Synchronized dynamically from src/data/faqData.ts so visible accordion & JSON-LD match verbatim) -->
     <!-- [VERIFY against Finance Act 2026 and NBR guidance] -->
@@ -314,6 +411,9 @@
       </main>
     </noscript>
 
+    
+    <footer style="max-width:860px;margin:0 auto;padding:1rem 20px 2rem;font-family:system-ui,sans-serif;font-size:0.85rem;line-height:1.9;text-align:center">
+      <nav aria-label="আমাদের অন্যান্য সেবা" style="margin-top:0.75rem;font-size:0.85rem;line-height:1.9"><strong>আমাদের অন্যান্য সেবা:</strong> <a href="https://shikka.bd/" rel="noopener">shikka.bd</a> · <a href="https://psr.bd/" rel="noopener">psr.bd</a> · <a href="https://exporter.bd/" rel="noopener">exporter.bd</a> · <a href="https://taxcalculator.bd/" rel="noopener">taxcalculator.bd</a> · <a href="https://entertainment.bd/" rel="noopener">entertainment.bd</a> · <a href="https://gotax.si/" rel="noopener">gotax.si</a> · <a href="https://rankhub.site/" rel="noopener">rankhub.site</a></nav></footer>
     <script type="module" src="/src/main.tsx"></script>
     <a href="https://wa.me/8801578367800?text=%E0%A6%86%E0%A6%B8%E0%A6%B8%E0%A6%BE%E0%A6%B2%E0%A6%BE%E0%A6%AE%E0%A7%81%20%E0%A6%86%E0%A6%B2%E0%A6%BE%E0%A6%87%E0%A6%95%E0%A7%81%E0%A6%AE%2C%20vatx.bd%20%E0%A6%A5%E0%A7%87%E0%A6%95%E0%A7%87%20%E0%A6%B8%E0%A6%BE%E0%A6%B9%E0%A6%BE%E0%A6%AF%E0%A7%8D%E0%A6%AF%20%E0%A6%9A%E0%A6%BE%E0%A6%87%E0%A5%A4" target="_blank" rel="noopener noreferrer" aria-label="Chat on WhatsApp" style="position:fixed;right:20px;bottom:20px;width:56px;height:56px;border-radius:50%;background:#25D366;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,.25);z-index:9999;"><svg viewBox="0 0 24 24" width="30" height="30" fill="#fff" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg></a>
     <script>
