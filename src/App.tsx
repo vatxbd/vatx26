@@ -230,6 +230,7 @@ import CommandPalette from './components/CommandPalette';
 const CtgUnifiedTaxCalculator = lazy(() => import('./components/CtgUnifiedTaxCalculator'));
 const CustomsDutyCalculator = lazy(() => import('./components/CustomsDutyCalculator'));
 const DetailedIncomeTaxCalculator = lazy(() => import('./components/DetailedIncomeTaxCalculator'));
+const SalaryStatementTaxAnalyzer = lazy(() => import('./components/SalaryStatementTaxAnalyzer'));
 const DashboardPieChart = lazy(() => import('./components/DashboardPieChart'));
 const ReportsCharts = lazy(() => import('./components/ReportsCharts'));
 const AIAssistant = lazy(() => import('./components/AIAssistant'));
@@ -515,8 +516,8 @@ export default function App() {
     }
   };
 
-  return (
-    <div className="min-h-screen bg-[#F4F5F7] text-zinc-900 font-sans selection:bg-amber-200 selection:text-zinc-950 pb-20 md:pb-0">
+  const fixedNavigationChrome = (
+    <>
       <CommandPalette
         isOpen={isCommandPaletteOpen}
         onClose={() => setIsCommandPaletteOpen(false)}
@@ -951,25 +952,28 @@ export default function App() {
           </Suspense>
         )}
       </AnimatePresence>
+    </>
+  );
 
-      {/* Main Content */}
+  return (
+    <div className="min-h-screen bg-[#F4F5F7] text-zinc-900 font-sans selection:bg-amber-200 selection:text-zinc-950 pb-20 md:pb-0">
+      {/* Main Content First in DOM: H1 is strictly the first content node on the page, followed immediately by H2 Deadline Notice */}
       <main className="md:ml-68 p-4 sm:p-6 lg:p-8 min-h-screen pt-20 md:pt-7">
-        {/* Clean 3-Zone SaaS Top Header (H1 renders first on BOTH mobile & desktop, strictly above H2 Deadline Notice) */}
         {(() => {
           const meta = getWorkspaceMeta(activeTab, language);
           return (
             <>
               <header className="flex flex-col md:flex-row md:items-center justify-between gap-3 md:gap-6 mb-5 md:mb-6 pb-4 border-b border-zinc-200">
-                {/* Zone 1: Contextual Breadcrumb & Primary H1 */}
-                <div className="min-w-0">
+                {/* Zone 1: H1 is the first DOM node; breadcrumb renders visually above via flex-col-reverse */}
+                <div className="min-w-0 flex flex-col-reverse">
+                  <h1 className="text-xl lg:text-2xl font-black tracking-tight text-zinc-900">
+                    {meta.title}
+                  </h1>
                   <div className="flex items-center gap-2 text-xs text-zinc-500 font-medium mb-0.5">
                     <span className="truncate">{meta.section}</span>
                     <span aria-hidden="true">/</span>
                     <span className="text-zinc-700 truncate">{meta.title}</span>
                   </div>
-                  <h1 className="text-xl lg:text-2xl font-black tracking-tight text-zinc-900">
-                    {meta.title}
-                  </h1>
                 </div>
 
                 {/* Zone 2 & 3: Quick Search + Single-Line Language & Account Controls (Desktop) */}
@@ -1012,13 +1016,8 @@ export default function App() {
                 </div>
               </header>
 
-              {/* H2 Deadline Notice sits strictly BELOW H1 */}
-              {(activeTab === 'dashboard' ||
-                activeTab === 'tax-studio' ||
-                activeTab === 'nbr-script-markup' ||
-                activeTab === 'compliance-center') && (
-                <TaxDeadlineNotice2026 language={language} />
-              )}
+              {/* H2 Deadline Notice always immediately follows H1 */}
+              <TaxDeadlineNotice2026 language={language} />
             </>
           );
         })()}
@@ -1106,6 +1105,7 @@ export default function App() {
                   onTabChange={(id) => setSubTab('tax-studio', id)}
                   tabs={[
                     { id: 'individual', labelEn: 'Individual Tax', labelBn: 'ব্যক্তিগত আয়কর', icon: <User size={14} /> },
+                    { id: 'salary-statement', labelEn: 'Salary Statement Tax', labelBn: 'স্যালারি স্টেটমেন্ট কর', icon: <FileText size={14} /> },
                     { id: 'corporate', labelEn: 'Corporate Tax', labelBn: 'কর্পোরেট ট্যাক্স', icon: <Building2 size={14} /> },
                     { id: 'final', labelEn: 'Final Tax', labelBn: 'চূড়ান্ত কর', icon: <Shield size={14} /> },
                     { id: 'rebate', labelEn: 'Rebate Planner', labelBn: 'বিনিয়োগ রেয়াত', icon: <TrendingUp size={14} /> },
@@ -1122,6 +1122,9 @@ export default function App() {
                       isGoogleAuthenticated={isGoogleAuthenticated}
                       handleGoogleConnect={handleGoogleConnect}
                     />
+                  )}
+                  {activeSubTabs['tax-studio'] === 'salary-statement' && (
+                    <SalaryStatementTaxAnalyzer language={language} onSaved={fetchHistory} />
                   )}
                   {activeSubTabs['tax-studio'] === 'corporate' && <CorporateTaxAssistant t={t} />}
                   {activeSubTabs['tax-studio'] === 'final' && <FinalTaxCalculator />}
@@ -1460,6 +1463,9 @@ export default function App() {
           </motion.div>
         </AnimatePresence>
       </main>
+
+      {/* Fixed Navigation Chrome (Desktop Sidebar, Mobile Header/Drawer/Bottom Nav, Overlays) */}
+      {fixedNavigationChrome}
 
       {/* Persistent Footer and Developer Toggle */}
       <footer className="md:ml-68 p-12 border-t border-zinc-100 bg-white/50 backdrop-blur-md">

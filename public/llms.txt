@@ -7,6 +7,7 @@ VATX.BD is a Bangladesh tax, VAT, VDS, TDS, and Treasury Challan compliance plat
 - Main Platform (VAT, Mushak 9.1, VDS, TDS, Challan Suite): https://vatx.bd/
 - Bangladesh VAT & VDS Calculator: https://vatx.bd/tools/vat-calculator/
 - Bangladesh Salary Income Tax & Monthly TDS Calculator (FY 2026-27): https://vatx.bd/tools/salary-tax-calculator/
+- Bangladesh Salary Statement Upload (Word/PDF/Image) Income Tax Analyzer (AY 2021-22 to 2026-27 + Dynamic SRO Rule Updates): https://vatx.bd/tools/salary-statement-tax-calculator/
 - Bangladesh Customs Duty & Total Tax Incidence (TTI) Calculator: https://vatx.bd/tools/customs-duty-calculator/
 
 ## VAT, Tax & NBR Compliance Guides

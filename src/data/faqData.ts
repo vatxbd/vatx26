@@ -305,6 +305,34 @@ export const FAQ_ITEMS: FaqItem[] = [
     lastReviewed: '2026-11-24',
     needsHumanReview: true,
     reviewNote: `বর্তমানে Gmail (${SITE_CONTACT.email}) ব্যবহৃত হচ্ছে; ডোমেইন ইমেইল (${SITE_CONTACT.recommendedDomainEmail}) ব্যবহারের পরামর্শ দেওয়া হলো।`
+  },
+  {
+    id: 'faq-salary-statement-upload-tax-en',
+    pairKey: 'salary-statement-upload-tax',
+    topic: 'income-tax',
+    lang: 'en',
+    question: 'Can I upload a Word, PDF, or image salary statement to calculate Bangladesh income tax automatically?',
+    directAnswer:
+      'Yes. In the Salary Statement Tax submenu on VATX.BD, uploading a .docx, .doc, .pdf, or image (.png/.jpg/.webp) salary statement extracts basic pay, allowances, bonuses, provident fund, and TDS to calculate total tax immediately.',
+    supportingDetail:
+      'You can review and edit every extracted amount, switch between Assessment Years 2021-22 through 2026-27 (comparing ITO 1984 vs Income Tax Act 2023 rules), view a year-specific calculation guide, and apply new Finance Act or NBR SRO updates without waiting for a code change.',
+    citations: ['Income Tax Act 2023 s.32 & s.78', 'Income Tax Ordinance 1984 (for AY 2021-22 to 2022-23)', 'Finance Acts 2021–2026'],
+    calculatorAnchor: '#salary-statement-tax-analyzer',
+    lastReviewed: '2026-12-25'
+  },
+  {
+    id: 'faq-salary-statement-upload-tax-bn',
+    pairKey: 'salary-statement-upload-tax',
+    topic: 'income-tax',
+    lang: 'bn',
+    question: 'Word, PDF বা ছবির স্যালারি স্টেটমেন্ট আপলোড করে কি সরাসরি বাংলাদেশের আয়কর নির্ণয় করা যায়?',
+    directAnswer:
+      'হ্যাঁ, VATX.BD-এর স্যালারি স্টেটমেন্ট কর সাবমেনুতে Word (.docx/.doc), PDF অথবা ছবি (.png/.jpg/.webp) আপলোড করলে মূল বেতন, ভাতা, বোনাস, পিএফ ও টিডিএস স্বয়ংক্রিয়ভাবে পড়ে মোট কর হিসাব করে দেয়।',
+    supportingDetail:
+      'আপনি প্রতিটি অংক যাচাই ও সম্পাদনা করতে পারবেন, করবর্ষ ২০২১-২২ থেকে ২০২৬-২৭ পর্যন্ত সাবেক ও বর্তমান আইনের (আয়কর অধ্যাদেশ ১৯৮৪ বনাম আয়কর আইন ২০২৩) সাথে তুলনা করতে পারবেন এবং নতুন অর্থ আইন বা এনবিআর প্রজ্ঞাপন (SRO) প্রকাশের সাথে সাথেই হিসাবের নিয়ম আপডেট করতে পারবেন।',
+    citations: ['আয়কর আইন ২০২৩ ধারা ৩২ ও ৭৮', 'আয়কর অধ্যাদেশ ১৯৮৪ (করবর্ষ ২০২১-২২ ও ২০২২-২৩)', 'অর্থ আইন ২০২১–২০২৬'],
+    calculatorAnchor: '#salary-statement-tax-analyzer',
+    lastReviewed: '2026-12-25'
   }
 ];
 

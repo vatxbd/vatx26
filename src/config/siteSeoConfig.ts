@@ -62,12 +62,12 @@ export interface ServiceQuickAnswerConfig {
 export const SERVICE_PAGE_SEO: Partial<Record<WorkspaceId, ServiceQuickAnswerConfig>> = {
   'nbr-script-markup': {
     anchorId: 'tds-challan-entry',
-    titleEn: 'Easy TDS Challan & Amount Entry | VATX.BD Chittagong',
-    titleBn: 'সহজে টিডিএস চালান ও পরিমাণ এন্ট্রি | VATX.BD',
+    titleEn: 'Income Tax Return, TDS Entry & VAT Registration | VATX.BD',
+    titleBn: 'আয়কর রিটার্ন, টিডিএস এন্ট্রি ও ভ্যাট নিবন্ধন | VATX.BD',
     descriptionEn:
-      'Auto-fill NBR e-Tax Private Salary TDS challan numbers, dates, and amounts from salary certificates or Markdown tables with zero manual re-typing.',
+      'Income Tax Return 2026-27, VAT Registration (BIN), 1-click NBR TDS Challan Entry & Bangladesh Tax/VAT calculators — VATX.BD Chittagong.',
     descriptionBn:
-      'স্যালারি সার্টিফিকেট বা মার্কডাউন টেবিল থেকে ১-ক্লিকে এনবিআর ই-ট্যাক্স পোর্টালে টিডিএস চালান নম্বর, তারিখ ও পরিমাণ অটো-এন্ট্রি করুন।',
+      'আয়কর রিটার্ন ২০২৬-২৭ (Income Tax Return), ভ্যাট নিবন্ধন (VAT Registration), সহজে টিডিএস চালান এন্ট্রি ও মূসক ৯.১ — VATX.BD চট্টগ্রাম।',
     questionEn: 'How can I enter 12 months of salary TDS challans into the NBR e-Tax portal faster?',
     answerEn:
       'Upload your salary tax certificate (PDF, Word, Excel, or image) or paste a Markdown table to generate a verified 7-column Private Salary Ledger script for ledger.etaxnbr.gov.bd. Always verify extracted challan numbers and amounts against your source certificates before submitting.',

@@ -17,6 +17,12 @@ import os from "os";
 import { spawn, execFile } from "child_process";
 import { GoogleGenAI } from "@google/genai";
 import rateLimit from "express-rate-limit";
+import mammoth from "mammoth";
+import {
+  TAX_YEAR_CONFIGS,
+  BUILTIN_ASSESSMENT_YEARS,
+  type TaxYearConfig
+} from "./src/config/taxYearSlabs.ts";
 
 dotenv.config();
 
@@ -589,6 +595,15 @@ db.exec(`
     createdAt DATETIME DEFAULT CURRENT_TIMESTAMP
   );
 
+  CREATE TABLE IF NOT EXISTS tax_rule_versions (
+    year TEXT PRIMARY KEY,
+    ruleJson TEXT NOT NULL,
+    sroRef TEXT,
+    effectiveDate TEXT,
+    updatedBy TEXT DEFAULT 'user',
+    updatedAt DATETIME DEFAULT CURRENT_TIMESTAMP
+  );
+
   -- Initial Compliance Deadlines
   INSERT INTO compliance_deadlines (title, deadlineDate, category, description)
   SELECT 'Monthly VAT Return (Mushak 9.1)', '2026-04-15', 'VAT', 'Submission of monthly VAT return for March 2026'
@@ -996,42 +1011,16 @@ async function startServer() {
     if (typeof computedTaxLiability === 'number' && Number.isFinite(computedTaxLiability)) {
       tax = Math.max(0, computedTaxLiability);
     } else if (entityType === 'individual') {
-      // Dynamic progressive slabs by Assessment Year
+      // Dynamic progressive slabs from merged built-in + DB-updated SRO rules
       const yearStr = String(taxYear);
-      let threshold = 400000;
-      let brackets: [number | null, number][] = [
-        [300000, 0.10],
-        [400000, 0.15],
-        [500000, 0.20],
-        [2000000, 0.25],
-        [null, 0.30]
-      ];
-      if (yearStr === '2025-26') {
-        threshold = 350000;
-        brackets = [
-          [100000, 0.05],
-          [400000, 0.10],
-          [500000, 0.15],
-          [500000, 0.20],
-          [2000000, 0.25],
-          [null, 0.30]
-        ];
-      } else if (yearStr === '2024-25') {
-        threshold = 350000;
-        brackets = [
-          [100000, 0.05],
-          [300000, 0.10],
-          [400000, 0.15],
-          [500000, 0.20],
-          [null, 0.25]
-        ];
-      }
-
+      const mergedRules = getMergedTaxRules();
+      const activeRule = mergedRules[yearStr] || mergedRules['2026-27'];
+      const threshold = activeRule.thresholds.general.amount;
       let rem = Math.max(0, finalTaxableIncome - threshold);
-      for (const [limit, rate] of brackets) {
+      for (const bracket of activeRule.bracketsAboveThreshold) {
         if (rem <= 0) break;
-        const slice = limit === null ? rem : Math.min(rem, limit);
-        tax += slice * rate;
+        const slice = bracket.limit === null ? rem : Math.min(rem, bracket.limit);
+        tax += slice * bracket.rate;
         rem -= slice;
       }
     } else {
@@ -1074,6 +1063,549 @@ async function startServer() {
       totalTaxLiability: tax,
       effectiveRate
     });
+  });
+
+  // ========================================================================
+  // Dynamic Bangladesh Tax Rules / SRO Versioning & Salary Statement Analyzer
+  // ========================================================================
+  const TAX_YEAR_REGEX = /^\d{4}-\d{2}$/;
+
+  function toFiniteNonNegative(val: unknown, fallback = 0): number {
+    const num = Number(val);
+    return Number.isFinite(num) && num >= 0 ? num : fallback;
+  }
+
+  function sanitizeTaxRuleConfig(raw: any): { rule?: TaxYearConfig; error?: string } {
+    if (!raw || typeof raw !== 'object') {
+      return { error: 'Rule payload must be a valid JSON object.' };
+    }
+    const year = String(raw.year || '').trim();
+    if (!TAX_YEAR_REGEX.test(year)) {
+      return { error: 'Invalid assessment year format. Expected YYYY-YY (e.g. 2027-28).' };
+    }
+    const generalThreshold = toFiniteNonNegative(raw?.thresholds?.general?.amount, -1);
+    if (generalThreshold < 0 || generalThreshold > 50000000) {
+      return { error: 'General tax-free threshold must be a finite number between 0 and 50,000,000.' };
+    }
+    const rawBrackets = Array.isArray(raw.bracketsAboveThreshold) ? raw.bracketsAboveThreshold : [];
+    if (rawBrackets.length < 1 || rawBrackets.length > 10) {
+      return { error: 'bracketsAboveThreshold must contain between 1 and 10 slab tiers.' };
+    }
+    const bracketsAboveThreshold = rawBrackets.map((b: any, idx: number) => {
+      const rate = Number(b?.rate);
+      if (!Number.isFinite(rate) || rate < 0 || rate > 0.75) {
+        throw new Error(`Invalid slab rate at tier ${idx + 1}. Expected decimal between 0 and 0.75.`);
+      }
+      const isLast = idx === rawBrackets.length - 1;
+      const limitVal =
+        b?.limit === null || b?.limit === undefined || b?.limit === ''
+          ? (isLast ? null : 0)
+          : toFiniteNonNegative(b.limit, -1);
+      if (limitVal !== null && limitVal < 0) {
+        throw new Error(`Invalid slab limit at tier ${idx + 1}.`);
+      }
+      return {
+        labelBn: String(b?.labelBn || `${idx + 2}য় ধাপ`).slice(0, 120),
+        labelEn: String(b?.labelEn || `Tier ${idx + 2}`).slice(0, 120),
+        limit: limitVal,
+        rate
+      };
+    });
+
+    const baseDefault = TAX_YEAR_CONFIGS[year] || TAX_YEAR_CONFIGS['2026-27'];
+    const femaleAmt = toFiniteNonNegative(raw?.thresholds?.female_senior?.amount, generalThreshold + 50000);
+    const disabledAmt = toFiniteNonNegative(raw?.thresholds?.disabled_third?.amount, generalThreshold + 125000);
+    const ffAmt = toFiniteNonNegative(raw?.thresholds?.freedom_fighter?.amount, generalThreshold + 150000);
+
+    const minDhaka = toFiniteNonNegative(raw?.minimumTax?.dhaka_ctg?.amount, baseDefault.minimumTax.dhaka_ctg.amount);
+    const minOther = toFiniteNonNegative(raw?.minimumTax?.other_city?.amount, baseDefault.minimumTax.other_city.amount);
+    const minOutside = toFiniteNonNegative(raw?.minimumTax?.outside_city?.amount, baseDefault.minimumTax.outside_city.amount);
+
+    const exMode = raw?.salaryExemption?.mode === 'legacy_allowances' ? 'legacy_allowances' : 'one_third_cap';
+    const exFraction = Number(raw?.salaryExemption?.fraction ?? 1 / 3);
+    const exCap = toFiniteNonNegative(raw?.salaryExemption?.capAmount, 500000);
+
+    const rebMode =
+      raw?.investmentRebate?.mode === 'ito1984_flat' || raw?.investmentRebate?.mode === 'ito1984_tiered'
+        ? raw.investmentRebate.mode
+        : 'ita2023';
+
+    const rule: TaxYearConfig = {
+      year,
+      incomeYear: String(raw.incomeYear || baseDefault.incomeYear).slice(0, 16),
+      labelBn: String(raw.labelBn || `করবর্ষ ${year}`).slice(0, 80),
+      labelEn: String(raw.labelEn || `AY ${year}`).slice(0, 80),
+      incomeYearBn: String(raw.incomeYearBn || `আয়বর্ষ ${raw.incomeYear || ''}`).slice(0, 80),
+      incomeYearEn: String(raw.incomeYearEn || `IY ${raw.incomeYear || ''}`).slice(0, 80),
+      actRefBn: String(raw.actRefBn || baseDefault.actRefBn).slice(0, 160),
+      actRefEn: String(raw.actRefEn || baseDefault.actRefEn).slice(0, 160),
+      legalActType: raw.legalActType === 'ITO_1984' ? 'ITO_1984' : 'ITA_2023',
+      summaryBn: String(raw.summaryBn || `কাস্টম/আপডেটেড এসআরও নিয়ম (${year})`).slice(0, 320),
+      summaryEn: String(raw.summaryEn || `Updated SRO rule (${year})`).slice(0, 320),
+      rateSummary: ['0%', ...bracketsAboveThreshold.map((b: any) => `${Math.round(b.rate * 100)}%`)].join(' → '),
+      sroRef: String(raw.sroRef || '').slice(0, 180),
+      effectiveDate: String(raw.effectiveDate || new Date().toISOString().slice(0, 10)).slice(0, 30),
+      sourceUrl: String(raw.sourceUrl || 'https://nbr.gov.bd/').startsWith('http')
+        ? String(raw.sourceUrl || 'https://nbr.gov.bd/').slice(0, 260)
+        : 'https://nbr.gov.bd/',
+      lastUpdated: new Date().toISOString().slice(0, 10),
+      verificationStatus: 'custom_override',
+      isCustom: true,
+      thresholds: {
+        general: { amount: generalThreshold, labelBn: 'সাধারণ করদাতা (পুরুষ)', labelEn: 'General Taxpayer' },
+        female_senior: { amount: femaleAmt, labelBn: 'নারী / ৬৫+ বয়স্ক নাগরিক', labelEn: 'Female / Senior (65+)' },
+        disabled_third: { amount: disabledAmt, labelBn: 'প্রতিবন্ধী / তৃতীয় লিঙ্গ', labelEn: 'Disabled / Third Gender' },
+        freedom_fighter: {
+          amount: ffAmt,
+          labelBn: 'যুদ্ধাহত মুক্তিযোদ্ধা / জুলাই যোদ্ধা',
+          labelEn: 'War-Wounded Freedom / July Fighter'
+        }
+      },
+      bracketsAboveThreshold,
+      minimumTax: {
+        dhaka_ctg: { amount: minDhaka, labelBn: `ঢাকা ও চট্টগ্রাম সিটি কর্পোরেশন (৳${minDhaka.toLocaleString('en-US')})`, labelEn: `Dhaka & Chattogram City Corp (৳${minDhaka.toLocaleString('en-US')})` },
+        other_city: { amount: minOther, labelBn: `অন্যান্য সিটি কর্পোরেশন (৳${minOther.toLocaleString('en-US')})`, labelEn: `Other City Corporations (৳${minOther.toLocaleString('en-US')})` },
+        outside_city: { amount: minOutside, labelBn: `সিটি কর্পোরেশনের বাইরে / জেলা (৳${minOutside.toLocaleString('en-US')})`, labelEn: `Outside City Corporation (৳${minOutside.toLocaleString('en-US')})` }
+      },
+      salaryExemption:
+        exMode === 'legacy_allowances'
+          ? {
+              mode: 'legacy_allowances',
+              houseRentBasicFraction: Number(raw?.salaryExemption?.houseRentBasicFraction ?? 0.5),
+              houseRentCap: toFiniteNonNegative(raw?.salaryExemption?.houseRentCap, 300000),
+              medicalBasicFraction: Number(raw?.salaryExemption?.medicalBasicFraction ?? 0.1),
+              medicalCap: toFiniteNonNegative(raw?.salaryExemption?.medicalCap, 120000),
+              conveyanceCap: toFiniteNonNegative(raw?.salaryExemption?.conveyanceCap, 30000),
+              labelBn: String(raw?.salaryExemption?.labelBn || 'বাড়িভাড়া (৫০%/৳৩ লাখ), চিকিৎসা (১০%/৳১.২০ লাখ), যাতায়াত (৳৩০,০০০)').slice(0, 200),
+              labelEn: String(raw?.salaryExemption?.labelEn || 'House Rent (50%/৳3L), Medical (10%/৳1.2L), Conveyance (৳30k)').slice(0, 200)
+            }
+          : {
+              mode: 'one_third_cap',
+              fraction: Number.isFinite(exFraction) && exFraction > 0 && exFraction <= 1 ? exFraction : 1 / 3,
+              capAmount: exCap,
+              labelBn: String(raw?.salaryExemption?.labelBn || `মোট বেতনের ১/৩ অংশ অথবা সর্বোচ্চ ৳${exCap.toLocaleString('en-US')} (যেটি কম)`).slice(0, 200),
+              labelEn: String(raw?.salaryExemption?.labelEn || `Lower of 1/3rd of gross salary or ৳${exCap.toLocaleString('en-US')}`).slice(0, 200)
+            },
+      investmentRebate: {
+        mode: rebMode,
+        taxableIncomeRate: Number(raw?.investmentRebate?.taxableIncomeRate ?? 0.03),
+        investmentRate: Number(raw?.investmentRebate?.investmentRate ?? 0.15),
+        maxRebateCap: toFiniteNonNegative(raw?.investmentRebate?.maxRebateCap, 1000000),
+        eligibleIncomeFraction: Number(raw?.investmentRebate?.eligibleIncomeFraction ?? 0.20),
+        maxEligibleCap: toFiniteNonNegative(raw?.investmentRebate?.maxEligibleCap, 15000000),
+        flatRebateRate: Number(raw?.investmentRebate?.flatRebateRate ?? 0.15),
+        tieredThreshold: toFiniteNonNegative(raw?.investmentRebate?.tieredThreshold, 1500000),
+        tieredLowRate: Number(raw?.investmentRebate?.tieredLowRate ?? 0.15),
+        tieredHighRate: Number(raw?.investmentRebate?.tieredHighRate ?? 0.10),
+        labelBn: String(raw?.investmentRebate?.labelBn || baseDefault.investmentRebate.labelBn).slice(0, 220),
+        labelEn: String(raw?.investmentRebate?.labelEn || baseDefault.investmentRebate.labelEn).slice(0, 220)
+      },
+      newFilerMinTaxAmount: toFiniteNonNegative(raw.newFilerMinTaxAmount, baseDefault.newFilerMinTaxAmount ?? 0) || undefined,
+      guideHighlightsBn: Array.isArray(raw.guideHighlightsBn)
+        ? raw.guideHighlightsBn.slice(0, 6).map((s: any) => String(s).slice(0, 280))
+        : baseDefault.guideHighlightsBn,
+      guideHighlightsEn: Array.isArray(raw.guideHighlightsEn)
+        ? raw.guideHighlightsEn.slice(0, 6).map((s: any) => String(s).slice(0, 280))
+        : baseDefault.guideHighlightsEn
+    };
+
+    return { rule };
+  }
+
+  function getMergedTaxRules(): Record<string, TaxYearConfig> {
+    const merged: Record<string, TaxYearConfig> = { ...TAX_YEAR_CONFIGS };
+    try {
+      const rows = db.prepare("SELECT year, ruleJson, sroRef, effectiveDate, updatedAt FROM tax_rule_versions ORDER BY year DESC").all() as any[];
+      for (const row of rows) {
+        try {
+          const parsed = JSON.parse(row.ruleJson);
+          if (parsed && parsed.year && Array.isArray(parsed.bracketsAboveThreshold)) {
+            merged[row.year] = {
+              ...parsed,
+              isCustom: true,
+              verificationStatus: 'custom_override',
+              sroRef: row.sroRef || parsed.sroRef,
+              effectiveDate: row.effectiveDate || parsed.effectiveDate,
+              lastUpdated: String(row.updatedAt || parsed.lastUpdated || '').slice(0, 10)
+            };
+          }
+        } catch {
+          // Skip malformed stored JSON without crashing
+        }
+      }
+    } catch (err) {
+      console.warn("tax_rule_versions read skipped:", err);
+    }
+    return merged;
+  }
+
+  app.get("/api/tax/rules", (_req, res) => {
+    const rules = getMergedTaxRules();
+    const years = Object.keys(rules).sort((a, b) => b.localeCompare(a));
+    const versions = db
+      .prepare("SELECT year, sroRef, effectiveDate, updatedBy, updatedAt FROM tax_rule_versions ORDER BY updatedAt DESC")
+      .all();
+    res.json({
+      rules,
+      years,
+      builtInYears: BUILTIN_ASSESSMENT_YEARS,
+      versions,
+      lastUpdated: new Date().toISOString().slice(0, 10)
+    });
+  });
+
+  app.post("/api/tax/rules", (req, res) => {
+    try {
+      const { rule, error } = sanitizeTaxRuleConfig(req.body);
+      if (error || !rule) {
+        return res.status(400).json({ error: error || "Invalid tax rule payload." });
+      }
+      const updatedBy = req.session?.userId ? `user:${req.session.userId}` : 'workspace';
+      db.prepare(`
+        INSERT INTO tax_rule_versions (year, ruleJson, sroRef, effectiveDate, updatedBy, updatedAt)
+        VALUES (?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+        ON CONFLICT(year) DO UPDATE SET
+          ruleJson = excluded.ruleJson,
+          sroRef = excluded.sroRef,
+          effectiveDate = excluded.effectiveDate,
+          updatedBy = excluded.updatedBy,
+          updatedAt = CURRENT_TIMESTAMP
+      `).run(
+        rule.year,
+        JSON.stringify(rule),
+        rule.sroRef || '',
+        rule.effectiveDate || '',
+        updatedBy
+      );
+      res.json({ ok: true, rule });
+    } catch (err: any) {
+      res.status(400).json({ error: err?.message || "Failed to save tax rule update." });
+    }
+  });
+
+  app.delete("/api/tax/rules/:year", (req, res) => {
+    const year = String(req.params.year || '').trim();
+    if (!TAX_YEAR_REGEX.test(year)) {
+      return res.status(400).json({ error: "Invalid assessment year format." });
+    }
+    const result = db.prepare("DELETE FROM tax_rule_versions WHERE year = ?").run(year);
+    res.json({
+      ok: true,
+      deleted: result.changes > 0,
+      revertedToBuiltIn: Boolean(TAX_YEAR_CONFIGS[year])
+    });
+  });
+
+  function extractInteractionJson(interaction: any): Record<string, any> {
+    if (interaction?.output_text && typeof interaction.output_text === 'string') {
+      return JSON.parse(interaction.output_text);
+    }
+    const outputs = Array.isArray(interaction?.outputs) ? interaction.outputs : [];
+    const textChunk = outputs.find((o: any) => o?.type === 'text' && typeof o?.text === 'string');
+    if (textChunk?.text) {
+      return JSON.parse(textChunk.text);
+    }
+    throw new Error('Model returned an empty response.');
+  }
+
+  app.post("/api/tax/rules/parse-sro", async (req, res) => {
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) {
+      return res.status(503).json({
+        error: "সার্ভারে GEMINI_API_KEY কনফিগার করা নেই। ম্যানুয়ালি স্ল্যাব মান বসিয়ে সেভ করুন।"
+      });
+    }
+    const rawText = String(req.body?.text || '').trim();
+    if (rawText.length < 20) {
+      return res.status(400).json({
+        error: "অন্তত ২০ অক্ষরের অর্থ আইন / এসআরও / প্রজ্ঞাপনের টেক্সট পেস্ট করুন।"
+      });
+    }
+    if (rawText.length > 25000) {
+      return res.status(400).json({
+        error: "টেক্সট ২৫,০০০ অক্ষরের মধ্যে সীমাবদ্ধ রাখুন।"
+      });
+    }
+
+    const sroSchema = {
+      type: "object",
+      properties: {
+        year: { type: "string", description: "Assessment year in YYYY-YY format, e.g. 2027-28" },
+        incomeYear: { type: "string", description: "Income year in YYYY-YY format, e.g. 2026-27" },
+        sroRef: { type: "string", description: "Finance Act / SRO / Notification reference cited in text" },
+        effectiveDate: { type: "string", description: "Effective date YYYY-MM-DD if stated" },
+        generalThreshold: { type: "number" },
+        femaleSeniorThreshold: { type: "number" },
+        disabledThirdThreshold: { type: "number" },
+        freedomFighterThreshold: { type: "number" },
+        salaryExemptionCap: { type: "number", description: "Maximum annual salary exemption cap in BDT" },
+        rebateInvestmentRate: { type: "number", description: "Decimal e.g. 0.10 or 0.15" },
+        rebateTaxableIncomeRate: { type: "number", description: "Decimal e.g. 0.03" },
+        rebateMaxCap: { type: "number", description: "Absolute rebate cap in BDT e.g. 750000 or 1000000" },
+        minTaxDhakaCtg: { type: "number" },
+        minTaxOtherCity: { type: "number" },
+        minTaxOutsideCity: { type: "number" },
+        bracketsAboveThreshold: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              labelEn: { type: "string" },
+              labelBn: { type: "string" },
+              limit: { type: ["number", "null"] },
+              rate: { type: "number", description: "Decimal e.g. 0.10" }
+            },
+            required: ["labelEn", "rate"]
+          }
+        },
+        summaryBn: { type: "string" },
+        summaryEn: { type: "string" },
+        missingOrUnverifiedNotes: { type: "array", items: { type: "string" } }
+      },
+      required: ["year", "generalThreshold", "bracketsAboveThreshold"]
+    };
+
+    try {
+      const interaction = await ai.interactions.create({
+        model: "gemini-helium",
+        store: false,
+        input: `You are a Bangladesh Income Tax Act 2023 & Finance Act legal parser.
+Extract structured tax slab, exemption, rebate, and minimum tax parameters ONLY from the provided official text below.
+DO NOT invent or guess figures that are not stated in the text; record anything unstated inside "missingOrUnverifiedNotes".
+Convert percentages to decimals (e.g., 10% -> 0.10). Return strictly valid JSON matching the schema.
+
+OFFICIAL TEXT:
+${rawText}`,
+        response_format: sroSchema,
+        response_mime_type: "application/json"
+      } as any);
+
+      const parsed = extractInteractionJson(interaction);
+      res.json({ ok: true, draft: parsed });
+    } catch (err: any) {
+      console.error("SRO parse error:", err?.message || err);
+      res.status(502).json({
+        error: "প্রজ্ঞাপন বিশ্লেষণ করা যায়নি। টেক্সটটি যাচাই করে আবার চেষ্টা করুন অথবা ম্যানুয়াল ফর্ম ব্যবহার করুন।"
+      });
+    }
+  });
+
+  const salaryStatementUpload = multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: 10 * 1024 * 1024 },
+    fileFilter: (_req, file, cb) => {
+      const allowedMimes = [
+        'application/pdf',
+        'image/jpeg',
+        'image/jpg',
+        'image/png',
+        'image/webp',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'application/msword',
+        'application/octet-stream'
+      ];
+      const extOk = /\.(pdf|jpe?g|png|webp|docx|doc)$/i.test(file.originalname || '');
+      if (allowedMimes.includes(file.mimetype) || extOk) {
+        cb(null, true);
+      } else {
+        cb(new Error('শুধুমাত্র Word (.docx/.doc), PDF (.pdf) অথবা ছবি (.png/.jpg/.webp) ফাইল আপলোড করা যাবে।'));
+      }
+    }
+  });
+
+  const SALARY_STATEMENT_SCHEMA = {
+    type: "object",
+    properties: {
+      taxpayerName: { type: "string" },
+      tin: { type: "string" },
+      employerName: { type: "string" },
+      designation: { type: "string" },
+      detectedIncomeYear: { type: "string", description: "e.g. 2025-26 if present" },
+      suggestedAssessmentYear: { type: "string", description: "e.g. 2026-27 (usually income year + 1)" },
+      periodDescription: { type: "string" },
+      isMonthlyOnly: { type: "boolean", description: "True if statement only shows 1 month rather than annual totals" },
+      basicSalary: { type: "number" },
+      houseRentAllowance: { type: "number" },
+      medicalAllowance: { type: "number" },
+      conveyanceAllowance: { type: "number" },
+      festivalBonus: { type: "number" },
+      performanceBonus: { type: "number" },
+      overtime: { type: "number" },
+      otherAllowances: { type: "number" },
+      employerPfContribution: { type: "number" },
+      employeePfContribution: { type: "number" },
+      tdsDeducted: { type: "number" },
+      eligibleInvestment: { type: "number" },
+      grossTotalOnDocument: { type: "number" },
+      lineItems: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            label: { type: "string" },
+            amount: { type: "number" },
+            category: { type: "string" }
+          },
+          required: ["label", "amount"]
+        }
+      },
+      warnings: { type: "array", items: { type: "string" } }
+    },
+    required: [
+      "basicSalary",
+      "houseRentAllowance",
+      "medicalAllowance",
+      "conveyanceAllowance",
+      "festivalBonus",
+      "tdsDeducted"
+    ]
+  };
+
+  app.post("/api/tax/salary-statement/analyze", salaryStatementUpload.single("file"), async (req, res) => {
+    try {
+      const apiKey = process.env.GEMINI_API_KEY;
+      if (!apiKey) {
+        return res.status(503).json({
+          error: "সার্ভারে GEMINI_API_KEY কনফিগার করা নেই। ফাইল বিশ্লেষণের জন্য সার্ভার এপিআই কী প্রয়োজন।"
+        });
+      }
+      if (!req.file || !req.file.buffer) {
+        return res.status(400).json({ error: "কোনো স্যালারি স্টেটমেন্ট ফাইল পাওয়া যায়নি।" });
+      }
+
+      const originalName = path.basename(req.file.originalname || "salary-statement");
+      const ext = path.extname(originalName).toLowerCase();
+      const lowerMime = (req.file.mimetype || "").toLowerCase();
+
+      const instructionPrompt = `You are an expert Bangladesh Income Tax & Payroll Auditor.
+Analyze the attached Bangladesh Salary Statement / Salary Tax Certificate / Payslip carefully.
+Extract ANNUAL BDT amounts for each component. If the document only shows a SINGLE MONTH payslip (not annual totals), set "isMonthlyOnly": true and extract the monthly figures as shown on the document (do NOT silently multiply without flagging it in "warnings").
+Rules:
+1. Map Basic Pay -> basicSalary.
+2. Map House Rent / HRA -> houseRentAllowance.
+3. Map Medical Allowance -> medicalAllowance.
+4. Map Conveyance / Transport Allowance -> conveyanceAllowance.
+5. Map Eid / Festival / Puja Bonus -> festivalBonus.
+6. Map Performance / Annual / Profit / Incentive Bonus -> performanceBonus.
+7. Map Overtime -> overtime.
+8. Map LFA, Special, Mobile, Utility, Food, Arrear, or other cash allowances -> otherAllowances.
+9. Employer Provident Fund / Company PF Contribution -> employerPfContribution (taxable addition).
+10. Employee Provident Fund Deduction -> employeePfContribution (eligible investment, NOT double-counted in gross).
+11. Tax Deducted at Source / Income Tax Deducted / AIT / TDS -> tdsDeducted.
+12. Any stated DPS, Sanchaypatra, Life Insurance, Zakat, or Share investment -> eligibleInvestment (excluding PF if already put in employeePfContribution).
+13. DO NOT fabricate or guess missing figures; use 0 for absent numeric values and note any blurry/unclear values inside "warnings".
+14. Detect the Income Year (e.g. July 2025 – June 2026 => detectedIncomeYear: "2025-26", suggestedAssessmentYear: "2026-27").`;
+
+      let inputPayload: any;
+      let extractedWordPreview = "";
+
+      if (ext === ".docx" || lowerMime.includes("wordprocessingml")) {
+        const result = await mammoth.extractRawText({ buffer: req.file.buffer });
+        extractedWordPreview = (result.value || "").trim();
+        if (!extractedWordPreview) {
+          return res.status(400).json({
+            error: "Word (.docx) ফাইল থেকে কোনো লেখা পড়া যায়নি। অনুগ্রহ করে PDF বা স্পষ্ট ছবি আপলোড করুন।"
+          });
+        }
+        inputPayload = `${instructionPrompt}\n\nEXTRACTED WORD DOCUMENT TEXT (${originalName}):\n${extractedWordPreview.slice(0, 30000)}`;
+      } else if (ext === ".doc" || lowerMime === "application/msword") {
+        // Legacy binary .doc fallback: extract readable ASCII/UTF text cautiously
+        const rawAscii = req.file.buffer
+          .toString("latin1")
+          .replace(/[^\x20-\x7E\r\n\t]/g, " ")
+          .replace(/\s{3,}/g, "\n")
+          .trim();
+        if (rawAscii.length < 40) {
+          return res.status(400).json({
+            error: "পুরোনো বাইনারি .doc ফরম্যাট সরাসরি পড়া যায়নি। অনুগ্রহ করে .docx অথবা PDF হিসেবে সেভ করে আপলোড করুন।"
+          });
+        }
+        extractedWordPreview = rawAscii.slice(0, 20000);
+        inputPayload = `${instructionPrompt}\n\nEXTRACTED LEGACY DOC TEXT (${originalName}):\n${extractedWordPreview}`;
+      } else if (ext === ".pdf" || lowerMime === "application/pdf") {
+        inputPayload = [
+          { type: "text", text: instructionPrompt },
+          {
+            type: "document",
+            data: req.file.buffer.toString("base64"),
+            mime_type: "application/pdf"
+          }
+        ];
+      } else {
+        let imgMime = "image/jpeg";
+        if (ext === ".png" || lowerMime === "image/png") imgMime = "image/png";
+        else if (ext === ".webp" || lowerMime === "image/webp") imgMime = "image/webp";
+        inputPayload = [
+          { type: "text", text: instructionPrompt },
+          {
+            type: "image",
+            data: req.file.buffer.toString("base64"),
+            mime_type: imgMime
+          }
+        ];
+      }
+
+      const interaction = await ai.interactions.create({
+        model: "gemini-helium",
+        store: false,
+        input: inputPayload,
+        response_format: SALARY_STATEMENT_SCHEMA,
+        response_mime_type: "application/json"
+      } as any);
+
+      const extracted = extractInteractionJson(interaction);
+
+      // Normalize all numeric fields safely
+      const normalized = {
+        taxpayerName: String(extracted.taxpayerName || "").slice(0, 120),
+        tin: String(extracted.tin || "").slice(0, 40),
+        employerName: String(extracted.employerName || "").slice(0, 160),
+        designation: String(extracted.designation || "").slice(0, 120),
+        detectedIncomeYear: String(extracted.detectedIncomeYear || "").slice(0, 16),
+        suggestedAssessmentYear: String(extracted.suggestedAssessmentYear || "").slice(0, 16),
+        periodDescription: String(extracted.periodDescription || "").slice(0, 120),
+        isMonthlyOnly: Boolean(extracted.isMonthlyOnly),
+        basicSalary: toFiniteNonNegative(extracted.basicSalary),
+        houseRentAllowance: toFiniteNonNegative(extracted.houseRentAllowance),
+        medicalAllowance: toFiniteNonNegative(extracted.medicalAllowance),
+        conveyanceAllowance: toFiniteNonNegative(extracted.conveyanceAllowance),
+        festivalBonus: toFiniteNonNegative(extracted.festivalBonus),
+        performanceBonus: toFiniteNonNegative(extracted.performanceBonus),
+        overtime: toFiniteNonNegative(extracted.overtime),
+        otherAllowances: toFiniteNonNegative(extracted.otherAllowances),
+        employerPfContribution: toFiniteNonNegative(extracted.employerPfContribution),
+        employeePfContribution: toFiniteNonNegative(extracted.employeePfContribution),
+        tdsDeducted: toFiniteNonNegative(extracted.tdsDeducted),
+        eligibleInvestment: toFiniteNonNegative(extracted.eligibleInvestment),
+        grossTotalOnDocument: toFiniteNonNegative(extracted.grossTotalOnDocument),
+        lineItems: Array.isArray(extracted.lineItems)
+          ? extracted.lineItems.slice(0, 50).map((it: any) => ({
+              label: String(it?.label || "").slice(0, 120),
+              amount: toFiniteNonNegative(it?.amount),
+              category: String(it?.category || "salary").slice(0, 40)
+            }))
+          : [],
+        warnings: Array.isArray(extracted.warnings)
+          ? extracted.warnings.slice(0, 10).map((w: any) => String(w).slice(0, 240))
+          : [],
+        sourceFileName: originalName,
+        sourceFileType: ext.replace(".", "") || "file"
+      };
+
+      res.json({
+        ok: true,
+        extracted: normalized,
+        rawTextPreview: extractedWordPreview ? extractedWordPreview.slice(0, 600) : undefined
+      });
+    } catch (err: any) {
+      console.error("Salary statement analyze error:", err?.message || err);
+      res.status(502).json({
+        error:
+          err?.message && /Word|PDF|শুধুমাত্র/.test(err.message)
+            ? err.message
+            : "স্যালারি স্টেটমেন্ট বিশ্লেষণে সমস্যা হয়েছে। ফাইলটি স্পষ্ট কি না যাচাই করুন এবং পুনরায় চেষ্টা করুন।"
+      });
+    }
   });
 
   app.get("/api/history/vat", (req, res) => {

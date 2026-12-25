@@ -262,6 +262,9 @@ export function resolveWorkspaceRoute(rawTabId: string): ResolvedWorkspaceRoute 
     case 'tax-studio':
     case 'tax':
       return { workspace: 'tax-studio', subTab: 'individual' };
+    case 'salary-statement-tax':
+    case 'salary-statement':
+      return { workspace: 'tax-studio', subTab: 'salary-statement' };
     case 'corporate-tax':
       return { workspace: 'tax-studio', subTab: 'corporate' };
     case 'final-tax':
