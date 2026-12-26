@@ -248,18 +248,38 @@ interface TaxNotice {
 }
 
 export default function App() {
-  const [activeTab, setActiveTabState] = useState<WorkspaceId>('nbr-script-markup');
-  const [activeSubTabs, setActiveSubTabs] = useState<Record<string, string>>({
-    'vat-studio': 'mushak91',
-    'tax-studio': 'individual',
-    'withholding-hub': 'vds',
-    'ocr-studio': 'chandra-ocr',
-    'ai-hub': 'assistant',
-    'compliance-center': 'alerts',
-    'reports-history': 'reports',
-    'agents-hub': 'vat-agents',
-    'erp-hub': 'odoo-live',
-    'billing-hub': 'plans'
+  const [activeTab, setActiveTabState] = useState<WorkspaceId>(() => {
+    try {
+      const tabParam = new URLSearchParams(window.location.search).get('tab');
+      if (tabParam) return resolveWorkspaceRoute(tabParam).workspace;
+    } catch {
+      // ignore invalid location access
+    }
+    return 'nbr-script-markup';
+  });
+  const [activeSubTabs, setActiveSubTabs] = useState<Record<string, string>>(() => {
+    const defaults: Record<string, string> = {
+      'vat-studio': 'mushak91',
+      'tax-studio': 'individual',
+      'withholding-hub': 'vds',
+      'ocr-studio': 'chandra-ocr',
+      'ai-hub': 'assistant',
+      'compliance-center': 'alerts',
+      'reports-history': 'reports',
+      'agents-hub': 'vat-agents',
+      'erp-hub': 'odoo-live',
+      'billing-hub': 'plans'
+    };
+    try {
+      const tabParam = new URLSearchParams(window.location.search).get('tab');
+      if (tabParam) {
+        const resolved = resolveWorkspaceRoute(tabParam);
+        if (resolved.subTab) defaults[resolved.workspace] = resolved.subTab;
+      }
+    } catch {
+      // ignore invalid location access
+    }
+    return defaults;
   });
 
   // Unified alias-aware navigation router (backward compatible with all 54 legacy tab keys)

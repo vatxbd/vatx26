@@ -1401,11 +1401,10 @@ ${rawText}`,
         'image/png',
         'image/webp',
         'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-        'application/msword',
-        'application/octet-stream'
+        'application/msword'
       ];
       const extOk = /\.(pdf|jpe?g|png|webp|docx|doc)$/i.test(file.originalname || '');
-      if (allowedMimes.includes(file.mimetype) || extOk) {
+      if (extOk && (allowedMimes.includes(file.mimetype) || file.mimetype === 'application/octet-stream')) {
         cb(null, true);
       } else {
         cb(new Error('শুধুমাত্র Word (.docx/.doc), PDF (.pdf) অথবা ছবি (.png/.jpg/.webp) ফাইল আপলোড করা যাবে।'));
@@ -1461,7 +1460,18 @@ ${rawText}`,
     ]
   };
 
-  app.post("/api/tax/salary-statement/analyze", salaryStatementUpload.single("file"), async (req, res) => {
+  app.post("/api/tax/salary-statement/analyze", (req, res, next) => {
+    salaryStatementUpload.single("file")(req, res, (uploadErr: any) => {
+      if (uploadErr) {
+        const msg =
+          uploadErr?.code === 'LIMIT_FILE_SIZE'
+            ? 'ফাইলের আকার সর্বোচ্চ ১০ মেগাবাইট (10 MB) হতে হবে।'
+            : uploadErr?.message || 'অবৈধ ফাইল ফরম্যাট। শুধুমাত্র Word (.docx/.doc), PDF অথবা ছবি আপলোড করুন।';
+        return res.status(400).json({ error: msg });
+      }
+      next();
+    });
+  }, async (req, res) => {
     try {
       const apiKey = process.env.GEMINI_API_KEY;
       if (!apiKey) {
